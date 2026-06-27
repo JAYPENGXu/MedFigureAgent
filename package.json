@@ -7,8 +7,11 @@
     "packages/*"
   ],
   "scripts": {
+    "predev": "node scripts/check-node.mjs",
     "dev": "npm run dev -w @medfigure/desktop",
+    "prebuild": "node scripts/check-node.mjs",
     "build": "npm run build -w @medfigure/shared && npm run build -w @medfigure/desktop",
+    "pretypecheck": "node scripts/check-node.mjs",
     "typecheck": "npm run typecheck -w @medfigure/shared && npm run typecheck -w @medfigure/desktop"
   },
   "engines": {

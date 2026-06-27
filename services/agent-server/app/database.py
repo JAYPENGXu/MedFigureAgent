@@ -1,11 +1,20 @@
+from __future__ import annotations
+
 import json
 import sqlite3
 from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
 from typing import Iterator
+from uuid import uuid4
 
-from .schemas import FigureBlueprint, FigureProject, ProjectStatus
+from .schemas import (
+    FigureBlueprint,
+    FigureProject,
+    FigureVersion,
+    FigureVersionSummary,
+    ProjectStatus,
+)
 
 
 class ProjectRepository:
@@ -37,6 +46,20 @@ class ProjectRepository:
                     blueprint_json TEXT,
                     created_at TEXT NOT NULL,
                     updated_at TEXT NOT NULL
+                )
+                """
+            )
+            connection.execute(
+                """
+                CREATE TABLE IF NOT EXISTS figure_versions (
+                    id TEXT PRIMARY KEY,
+                    project_id TEXT NOT NULL,
+                    version_number INTEGER NOT NULL,
+                    reason TEXT NOT NULL,
+                    blueprint_json TEXT NOT NULL,
+                    created_at TEXT NOT NULL,
+                    UNIQUE(project_id, version_number),
+                    FOREIGN KEY(project_id) REFERENCES figure_projects(id)
                 )
                 """
             )
@@ -77,7 +100,11 @@ class ProjectRepository:
         return project
 
     def save_blueprint(
-        self, project_id: str, requirement: str, blueprint: FigureBlueprint
+        self,
+        project_id: str,
+        requirement: str,
+        blueprint: FigureBlueprint,
+        reason: str = "生成初始蓝图",
     ) -> FigureProject | None:
         updated_at = datetime.now().astimezone()
         blueprint_json = blueprint.model_dump_json(by_alias=True)
@@ -96,10 +123,74 @@ class ProjectRepository:
                     project_id,
                 ),
             )
+            next_version = connection.execute(
+                """
+                SELECT COALESCE(MAX(version_number), 0) + 1
+                FROM figure_versions WHERE project_id = ?
+                """,
+                (project_id,),
+            ).fetchone()[0]
+            connection.execute(
+                """
+                INSERT INTO figure_versions
+                (id, project_id, version_number, reason, blueprint_json, created_at)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    str(uuid4()),
+                    project_id,
+                    next_version,
+                    reason,
+                    blueprint_json,
+                    updated_at.isoformat(),
+                ),
+            )
         project = self.get(project_id)
         if project:
             self._write_project_file(project)
         return project
+
+    def list_versions(self, project_id: str) -> list[FigureVersionSummary]:
+        with self.connect() as connection:
+            rows = connection.execute(
+                """
+                SELECT id, project_id, version_number, reason, created_at
+                FROM figure_versions
+                WHERE project_id = ?
+                ORDER BY version_number DESC
+                """,
+                (project_id,),
+            ).fetchall()
+        return [
+            FigureVersionSummary(
+                id=row["id"],
+                project_id=row["project_id"],
+                version_number=row["version_number"],
+                reason=row["reason"],
+                created_at=datetime.fromisoformat(row["created_at"]),
+            )
+            for row in rows
+        ]
+
+    def get_version(self, project_id: str, version_id: str) -> FigureVersion | None:
+        with self.connect() as connection:
+            row = connection.execute(
+                """
+                SELECT * FROM figure_versions
+                WHERE project_id = ? AND id = ?
+                """,
+                (project_id, version_id),
+            ).fetchone()
+        if not row:
+            return None
+        return FigureVersion(
+            id=row["id"],
+            project_id=row["project_id"],
+            version_number=row["version_number"],
+            reason=row["reason"],
+            blueprint=FigureBlueprint.model_validate_json(row["blueprint_json"]),
+            created_at=datetime.fromisoformat(row["created_at"]),
+        )
 
     def _write_project_file(self, project: FigureProject) -> None:
         project_dir = self.projects_dir / project.id

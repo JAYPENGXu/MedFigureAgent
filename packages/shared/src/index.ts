@@ -17,6 +17,16 @@ export interface FigureCanvas {
   gridEnabled: boolean;
 }
 
+export interface FigureAsset {
+  id: string;
+  name: string;
+  source: "biorender" | "fallback";
+  assetType: string;
+  previewUrl?: string | null;
+  externalUrl?: string | null;
+  query: string;
+}
+
 export interface VisualElement {
   id: string;
   kind: ElementKind;
@@ -28,6 +38,7 @@ export interface VisualElement {
   height: number;
   style: Record<string, string | number | boolean>;
   assetQuery?: string;
+  selectedAsset?: FigureAsset | null;
   children: string[];
 }
 
@@ -77,4 +88,29 @@ export interface CreateProjectRequest {
 
 export interface GenerateBlueprintRequest {
   requirement: string;
+}
+
+export interface FigureVersionSummary {
+  id: string;
+  projectId: string;
+  versionNumber: number;
+  reason: string;
+  createdAt: string;
+}
+
+export interface RevisionRequest {
+  instruction: string;
+  targetElementIds: string[];
+}
+
+export interface AssetSearchResponse {
+  elementId: string;
+  query: string;
+  candidates: FigureAsset[];
+}
+
+export interface BioRenderAuthStatus {
+  connected: boolean;
+  authenticating: boolean;
+  error?: string | null;
 }

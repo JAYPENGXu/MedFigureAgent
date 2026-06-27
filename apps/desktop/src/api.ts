@@ -1,7 +1,11 @@
 import type {
   AgentResponse,
+  AssetSearchResponse,
+  BioRenderAuthStatus,
+  FigureAsset,
   FigureBlueprint,
   FigureProject,
+  FigureVersionSummary,
 } from "@medfigure/shared";
 
 const BASE_URL =
@@ -35,4 +39,48 @@ export const api = {
         body: JSON.stringify({ requirement }),
       },
     ),
+  reviseBlueprint: (
+    projectId: string,
+    instruction: string,
+    targetElementIds: string[],
+  ) =>
+    request<AgentResponse<FigureBlueprint>>(
+      `/api/projects/${projectId}/revisions`,
+      {
+        method: "POST",
+        body: JSON.stringify({ instruction, targetElementIds }),
+      },
+    ),
+  listVersions: (projectId: string) =>
+    request<FigureVersionSummary[]>(`/api/projects/${projectId}/versions`),
+  restoreVersion: (projectId: string, versionId: string) =>
+    request<FigureProject>(
+      `/api/projects/${projectId}/versions/${versionId}/restore`,
+      { method: "POST" },
+    ),
+  searchAssets: (projectId: string, elementId: string, query?: string) =>
+    request<AssetSearchResponse>(`/api/projects/${projectId}/assets/search`, {
+      method: "POST",
+      body: JSON.stringify({ elementId, query }),
+    }),
+  confirmAsset: (
+    projectId: string,
+    elementId: string,
+    asset: FigureAsset,
+  ) =>
+    request<FigureProject>(`/api/projects/${projectId}/assets/confirm`, {
+      method: "POST",
+      body: JSON.stringify({ elementId, asset }),
+    }),
+  biorenderStatus: () =>
+    request<BioRenderAuthStatus>("/api/integrations/biorender/status"),
+  connectBiorender: () =>
+    request<{ authorizationUrl: string }>(
+      "/api/integrations/biorender/connect",
+      { method: "POST" },
+    ),
+  disconnectBiorender: () =>
+    request<{ connected: boolean }>("/api/integrations/biorender", {
+      method: "DELETE",
+    }),
 };

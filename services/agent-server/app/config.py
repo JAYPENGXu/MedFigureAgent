@@ -12,6 +12,10 @@ class Settings(BaseSettings):
     openai_api_key: str = ""
     openai_model: str = "gpt-4.1-mini"
     biorender_mcp_url: str = "https://mcp.services.biorender.com/mcp"
+    biorender_oauth_storage_path: Path = Path("data/biorender_oauth.json")
+    biorender_oauth_redirect_uri: str = (
+        "http://127.0.0.1:8000/api/integrations/biorender/callback"
+    )
 
     model_config = SettingsConfigDict(
         env_file=(".env", "../../.env"),

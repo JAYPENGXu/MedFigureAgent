@@ -1,3 +1,3 @@
-from .pipeline import MockFigurePipeline
+from .pipeline import FigurePipeline, MockFigurePipeline
 
-__all__ = ["MockFigurePipeline"]
+__all__ = ["FigurePipeline", "MockFigurePipeline"]
