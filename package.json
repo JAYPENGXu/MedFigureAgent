@@ -1,0 +1,17 @@
+{
+  "name": "medfigure-agent",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @medfigure/desktop",
+    "build": "npm run build -w @medfigure/shared && npm run build -w @medfigure/desktop",
+    "typecheck": "npm run typecheck -w @medfigure/shared && npm run typecheck -w @medfigure/desktop"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
